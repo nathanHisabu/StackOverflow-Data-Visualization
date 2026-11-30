@@ -15,7 +15,14 @@
         Représenter le salaire moyen en fonction du nombre d'année d'expérience.
         Ajouter filtre (Continent[NA, WE {en fonction du fichier}], pays[Country]). Penser à changer la liste des pays en fonction du continent choisi.
     -->
+    <div id="countrySelector"></div>
+    
+    <div id="continentSelector"></div>
+    
+    <canvas id="CompensationParAnneesExp"></canvas>
+
     <script>
+        let chart;
         function getDevises(jsonData){
             // Nous avons executer ce code 2 fois pour avoir les différents devises utilisé dans les deux fichiers.
             let typeDevisesDistincts = [];
@@ -89,23 +96,103 @@
         }
 
         function preparationDonnees(jsonData){
+            
             let donnees = [];
-            for(let i = 0; i < jsonData.length; i++){
-                if(jsonData[i].Country != "NA" && jsonData[i].Currency != "NA" && jsonData[i].CompTotal != "NA" && jsonData[i].YearsCodePro != "NA"){
+            
+            for (let i = 0; i < jsonData.length; i++){
+                if (
+                    jsonData[i].Country != "NA" &&
+                    jsonData[i].Currency != "NA" &&
+                    jsonData[i].CompTotal != "NA" &&
+                    jsonData[i].YearsCodePro != "NA"
+                ){
                     let elements = {
                         country: jsonData[i].Country,
                         compensation: convertirDevise(jsonData[i].Currency, jsonData[i].CompTotal),
                         anneesExperience: jsonData[i].YearsCodePro
                     };
+                
                     donnees.push(elements);
                 }
             }
             return donnees;
         }
 
-        $.getJSON("data/survey_results_NA.json", function(jsonData){
+        function calculerMoyenneParExperience(dataPreparee) {
+            let groupes = {};
+
+            for (let element of dataPreparee) {
+                let experience = element.anneesExperience;
+
+                if (!groupes[experience]) {
+                    groupes[experience] = {
+                        total: 0,
+                        nombre: 0
+                    };
+                }
+
+                groupes[experience].total += element.compensation;
+                groupes[experience].nombre++;
+            }
+
+            let resultats = [];
+
+            for (let experience in groupes) {
+                resultats.push({
+                    anneesExperience: experience,
+                    salaireMoyen: groupes[experience].total / groupes[experience].nombre
+                });
+            }
+
+            return resultats;
+        }
+
+
+        function loadChart(dataPreparee) {
+            let moyennes = calculerMoyenneParExperience(dataPreparee);
+
+            moyennes.sort((a, b) => Number(a.anneesExperience) - Number(b.anneesExperience));
+
+            let anneesExperience = moyennes.map(element => element.anneesExperience);
+            let salairesMoyens = moyennes.map(element => element.salaireMoyen);
+
+            let canvas = document.getElementById("CompensationParAnneesExp");
+
+            chart = new Chart(canvas, {
+                type: 'line',
+                data: {
+                    labels: anneesExperience,
+                    datasets: [{
+                        label: "Salaire moyen (€)",
+                        data: salairesMoyens,
+                        borderWidth: 2,
+                        tension: 0.3
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    scales: {
+                        x: {
+                            title: {
+                                display: true,
+                                text: "Années d'expérience"
+                            }
+                        },
+                        y: {
+                            title: {
+                                display: true,
+                                text: "Salaire moyen (€)"
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        $.getJSON("data/survey_results_WE.json", function(jsonData){
             //console.log(getDevises(jsonData));
             console.log(preparationDonnees(jsonData));
+            loadChart(preparationDonnees(jsonData));
         })
     </script>
 </body>
