@@ -1,199 +1,62 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="fr">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Visualisation StackOverflow</title>
+    <link rel="stylesheet" href="css/style.css">
     <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.6.4/jquery.min.js"></script>
-    <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <script type="module" src="js/main.js"></script>
 </head>
 <body>
-    <!--
-        D'abord afficher tout les devises possible (€, $, etc.)
-        Convertir tout en €.
-        Faire la moyenne.
-        Représenter le salaire moyen en fonction du nombre d'année d'expérience.
-        Ajouter filtre (Continent[NA, WE {en fonction du fichier}], pays[Country]). Penser à changer la liste des pays en fonction du continent choisi.
-    -->
-    <div id="countrySelector"></div>
-    
-    <div id="continentSelector"></div>
-    
-    <canvas id="CompensationParAnneesExp"></canvas>
+    <header>
+        <h1>Enquête StackOverflow</h1>
+        <label>Continent
+            <select id="continent">
+                <option value="ALL">Tous les continents</option>
+                <option value="WE">Europe de l'Ouest (WE)</option>
+                <option value="NA">Amérique du Nord (NA)</option>
+            </select>
+        </label>
+    </header>
 
-    <script>
-        let chart;
-        function getDevises(jsonData){
-            // Nous avons executer ce code 2 fois pour avoir les différents devises utilisé dans les deux fichiers.
-            let typeDevisesDistincts = [];
-            for (let i = 0; i < jsonData.length; i++){
-                if (!typeDevisesDistincts.includes(jsonData[i].Currency)){
-                    typeDevisesDistincts.push(jsonData[i].Currency);
-                }
-            }
-            return typeDevisesDistincts;
-        }
-        
-        function convertirDevise(devise, compensation){
-            let tauxDeChange = {
-                "USD\tUnited States dollar": 0.909900,
-                "CAD\tCanadian dollar": 0.635403,
-                "UZS\tUzbekistani som": 0.0000763013,
-                "UGX\tUgandan shilling": 0.000216153,
-                "AED United Arab Emirates dirham": 0.247672,
-                "SAR\tSaudi Arabian riyal": 0.243149,
-                "GHS\tGhanaian cedi": 0.0775719,
-                "EUR European Euro": 1.000000,
-                "MYR\tMalaysian ringgit": 0.222242,
-                "BGN\tBulgarian lev": 0.511333,
-                "ILS\tIsraeli new shekel": 0.273285,
-                "AMD\tArmenian dram": 0.00253046,
-                "CRC\tCosta Rican colon": 0.00204088,
-                "BAM\tBosnia and Herzegovina convertible mark": 0.511756,
-                "GBP\tPound sterling": 1.193920,
-                "HKD\tHong Kong dollar": 0.116061,
-                "INR\tIndian rupee": 0.009790,
-                "TWD\tNew Taiwan dollar": 0.027682,
-                "AUD\tAustralian dollar": 0.604965,
-                "CNY\tChinese Yuan Renminbi": 0.136267,
-                "JPY\tJapanese yen": 0.00572012,
-                "BOB\tBolivian boliviano": 0.0782393,
-                "CHF\tSwiss franc": 1.085840,
-                "PLN\tPolish zloty": 0.224370,
-                "CUP\tCuban peso": 0.0380229,
-                "XPF\tCFP franc": 0.0083926,
-                "IRR\tIranian rial": 0.00000047,
-                "FJD\tFijian dollar": 0.396253,
-                "GIP\tGibraltar pound": 1.193920,
-                "UAH\tUkrainian hryvnia": 0.0203392,
-                "ZAR\tSouth African rand": 0.0521545,
-                "ALL\tAlbanian lek": 0.0111589,
-                "CDF\tCongolese franc": 0.000393685,
-                "ANG Netherlands Antillean guilder": 0.473687,
-                "FKP\tFalkland Islands pound": 1.193920,
-                "CLP\tChilean peso": 0.00089055,
-                "ZMW Zambian kwacha": 0.0443588,
-                "BRL\tBrazilian real": 0.152600,
-                "DJF\tDjiboutian franc": 0.00512725,
-                "HUF\tHungarian forint": 0.00268963,
-                "AFN\tAfghan afghani": 0.0141155,
-                "THB\tThai baht": 0.0267409,
-                "AZN Azerbaijan manat": 0.535733,
-                "YER Yemeni rial": 0.00385427,
-                "AWG Aruban florin": 0.505153,
-                "QAR\tQatari riyal": 0.249995,
-                "LAK\tLao kip": 0.0000405219,
-                "PEN\tPeruvian sol": 0.266104,
-                "BIF\tBurundi franc": 0.000302975,
-                "SLL\tSierra Leonean leone": 0.00004342,
-                "NOK\tNorwegian krone": 0.0932811,
-                "IDR\tIndonesian rupiah": 0.000050001,
-                "ARS\tArgentine peso": 0.000576324,
-                "COP Colombian peso": 0.000266104,
-            }
-            
-            return compensation*tauxDeChange[devise];
-        }
+    <main>
+        <p id="etat">Chargement des données…</p>
 
-        function preparationDonnees(jsonData){
-            
-            let donnees = [];
-            
-            for (let i = 0; i < jsonData.length; i++){
-                if (
-                    jsonData[i].Country != "NA" &&
-                    jsonData[i].Currency != "NA" &&
-                    jsonData[i].CompTotal != "NA" &&
-                    jsonData[i].YearsCodePro != "NA"
-                ){
-                    let elements = {
-                        country: jsonData[i].Country,
-                        compensation: convertirDevise(jsonData[i].Currency, jsonData[i].CompTotal),
-                        anneesExperience: jsonData[i].YearsCodePro
-                    };
-                
-                    donnees.push(elements);
-                }
-            }
-            return donnees;
-        }
+        <section class="carte">
+            <h2>Salaire moyen selon l'expérience</h2>
+            <div class="filtres">
+                <select id="exp-pays" aria-label="Pays"></select>
+            </div>
+            <p class="message" id="exp-message"></p>
+            <div class="zone-graphique"><canvas id="exp-graphique"></canvas></div>
+        </section>
 
-        function calculerMoyenneParExperience(dataPreparee) {
-            let groupes = {};
+        <section class="carte">
+            <h2>Salaire moyen selon les plateformes cloud</h2>
+            <div class="filtres">
+                <select id="cloud-pays" aria-label="Pays"></select>
+                <select id="cloud-experience" aria-label="Années d'expérience"></select>
+            </div>
+            <p class="message" id="cloud-message"></p>
+            <div class="zone-graphique grande"><canvas id="cloud-graphique"></canvas></div>
+        </section>
 
-            for (let element of dataPreparee) {
-                let experience = element.anneesExperience;
-
-                if (!groupes[experience]) {
-                    groupes[experience] = {
-                        total: 0,
-                        nombre: 0
-                    };
-                }
-
-                groupes[experience].total += element.compensation;
-                groupes[experience].nombre++;
-            }
-
-            let resultats = [];
-
-            for (let experience in groupes) {
-                resultats.push({
-                    anneesExperience: experience,
-                    salaireMoyen: groupes[experience].total / groupes[experience].nombre
-                });
-            }
-
-            return resultats;
-        }
-
-
-        function loadChart(dataPreparee) {
-            let moyennes = calculerMoyenneParExperience(dataPreparee);
-
-            moyennes.sort((a, b) => Number(a.anneesExperience) - Number(b.anneesExperience));
-
-            let anneesExperience = moyennes.map(element => element.anneesExperience);
-            let salairesMoyens = moyennes.map(element => element.salaireMoyen);
-
-            let canvas = document.getElementById("CompensationParAnneesExp");
-
-            chart = new Chart(canvas, {
-                type: 'line',
-                data: {
-                    labels: anneesExperience,
-                    datasets: [{
-                        label: "Salaire moyen (€)",
-                        data: salairesMoyens,
-                        borderWidth: 2,
-                        tension: 0.3
-                    }]
-                },
-                options: {
-                    responsive: true,
-                    scales: {
-                        x: {
-                            title: {
-                                display: true,
-                                text: "Années d'expérience"
-                            }
-                        },
-                        y: {
-                            title: {
-                                display: true,
-                                text: "Salaire moyen (€)"
-                            }
-                        }
-                    }
-                }
-            });
-        }
-
-        $.getJSON("data/survey_results_WE.json", function(jsonData){
-            //console.log(getDevises(jsonData));
-            console.log(preparationDonnees(jsonData));
-            loadChart(preparationDonnees(jsonData));
-        })
-    </script>
+        <section class="carte">
+            <h2>Top des systèmes d'exploitation au travail</h2>
+            <div class="filtres">
+                <select id="os-metier" aria-label="Métier"></select>
+                <select id="os-top" aria-label="Taille du top">
+                    <option value="5">Top 5</option>
+                    <option value="6">Top 6</option>
+                    <option value="7">Top 7</option>
+                    <option value="8">Top 8</option>
+                </select>
+            </div>
+            <p class="message" id="os-message"></p>
+            <div class="zone-graphique"><canvas id="os-graphique"></canvas></div>
+        </section>
+    </main>
 </body>
 </html>
