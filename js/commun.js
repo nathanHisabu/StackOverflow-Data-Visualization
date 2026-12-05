@@ -105,7 +105,9 @@ export function preparerSalaires(reponses) {
                 country: reponse.Country,
                 compensation: compensation,
                 anneesExperience: convertirExperience(reponse.YearsCodePro),
-                plateformes: reponse.PlatformHaveWorkedWith
+                plateformes: reponse.PlatformHaveWorkedWith,
+                niveauEtudes: reponse.EdLevel,
+                frameworks: reponse.WebframeHaveWorkedWith 
             });
         }
     }

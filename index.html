@@ -34,6 +34,15 @@
         </section>
 
         <section class="carte">
+            <h2>Salaire moyen selon le niveau d'études</h2>
+            <div class="filtres">
+                <select id="etudes-pays" aria-label="Pays"></select>
+            </div>
+            <p class="message" id="etudes-message"></p>
+            <div class="zone-graphique"><canvas id="etudes-graphique"></canvas></div>
+        </section>
+
+        <section class="carte">
             <h2>Salaire moyen selon les plateformes cloud</h2>
             <div class="filtres">
                 <select id="cloud-pays" aria-label="Pays"></select>
@@ -41,6 +50,16 @@
             </div>
             <p class="message" id="cloud-message"></p>
             <div class="zone-graphique grande"><canvas id="cloud-graphique"></canvas></div>
+        </section>
+
+        <section class="carte">
+            <h2>Salaire moyen selon les frameworks web</h2>
+            <div class="filtres">
+                <select id="frameworks-pays" aria-label="Pays"></select>
+                <select id="frameworks-experience" aria-label="Années d'expérience"></select>
+            </div>
+            <p class="message" id="frameworks-message"></p>
+            <div class="zone-graphique grande"><canvas id="frameworks-graphique"></canvas></div>
         </section>
 
         <section class="carte">
@@ -56,6 +75,21 @@
             </div>
             <p class="message" id="os-message"></p>
             <div class="zone-graphique"><canvas id="os-graphique"></canvas></div>
+        </section>
+
+        <section class="carte">
+            <h2>Top des outils de communication au travail</h2>
+            <div class="filtres">
+                <select id="comm-metier" aria-label="Métier"></select>
+                <select id="comm-top" aria-label="Taille du top">
+                    <option value="5">Top 5</option>
+                    <option value="6">Top 6</option>
+                    <option value="7">Top 7</option>
+                    <option value="8">Top 8</option>
+                </select>
+            </div>
+            <p class="message" id="comm-message"></p>
+            <div class="zone-graphique"><canvas id="comm-graphique"></canvas></div>
         </section>
     </main>
 </body>
