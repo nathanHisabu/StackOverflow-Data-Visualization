@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Revenu moyen selon le niveau d'études</title>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 30px;
+        }
+
+        .filtres {
+            display: flex;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        select {
+            padding: 8px;
+        }
+
+        .graphique {
+            height: 550px;
+        }
+    </style>
+</head>
+
+<body>
+
+    <h1>Revenu moyen selon le niveau d'études</h1>
+
+    <div class="filtres">
+
+        <div>
+            <label for="continent">Continent :</label>
+            <select id="continent">
+                <option value="ALL">Tous les continents</option>
+                <option value="NA">Amérique du Nord</option>
+                <option value="WE">Europe de l'Ouest</option>
+            </select>
+        </div>
+
+        <div>
+            <label for="pays">Pays :</label>
+            <select id="pays">
+                <option value="ALL">Tous les pays</option>
+            </select>
+        </div>
+
+    </div>
+
+    <p id="message">Chargement des données…</p>
+
+    <div class="graphique">
+        <canvas id="graphique"></canvas>
+    </div>
+
+    <script>
+
+        // ========================================== 
+        // 1. PARAMÈTRES
+        // ==========================================
+
+        const SALAIRE_MIN = 1000;
+        const SALAIRE_MAX = 500000;
+
+        // En dessous de ce nombre de réponses, la moyenne n'est pas représentative
+        const MIN_REPONDANTS = 100;
+
+        // true : uniquement les développeurs professionnels (MainBranch)
+        // false : toutes les réponses (comme les autres graphiques du projet)
+        const SEULEMENT_PROFESSIONNELS = true;
+
+        // Niveaux triés du plus bas au plus haut
+        // motCle : texte recherché dans la valeur brute de EdLevel
+        const NIVEAUX = [
+            { motCle: "Primary", libelle: "Primaire" },
+            { motCle: "Secondary", libelle: "Secondaire" },
+            { motCle: "Some college", libelle: "Études sup. sans diplôme" },
+            { motCle: "Associate", libelle: "Bac+2 (Associate)" },
+            { motCle: "Bachelor", libelle: "Licence (Bachelor)" },
+            { motCle: "Master", libelle: "Master" },
+            { motCle: "Professional", libelle: "Doctorat / Professionnel" },
+            { motCle: "Something else", libelle: "Autre" }
+        ];
+
+        // Noms d'affichage raccourcis (la valeur brute reste utilisée pour filtrer)
+        const NOMS_PAYS = {
+            "United States of America": "États-Unis",
+            "United Kingdom of Great Britain and Northern Ireland": "Royaume-Uni",
+            "Germany": "Allemagne",
+            "Netherlands": "Pays-Bas",
+            "Spain": "Espagne",
+            "Belgium": "Belgique",
+            "Italy": "Italie",
+            "Switzerland": "Suisse",
+            "Poland": "Pologne"
+        };
+
+
+        // ==========================================
+        // 2. TAUX DE CONVERSION VERS L'EURO (par code de devise)
+        // ==========================================
+
+        // Le code à 3 lettres est la seule partie fiable de la valeur "Currency"
+        // (ex : "CHF\tSwiss franc", "EUR European Euro" : séparateur et casse variables)
+        const tauxParCode = {
+            USD: 0.909900, CAD: 0.635403, UZS: 0.0000763013, UGX: 0.000216153,
+            AED: 0.247672, SAR: 0.243149, GHS: 0.0775719, EUR: 1.000000,
+            MYR: 0.222242, BGN: 0.511333, ILS: 0.273285, AMD: 0.00253046,
+            CRC: 0.00204088, BAM: 0.511756, GBP: 1.193920, HKD: 0.116061,
+            INR: 0.009790, TWD: 0.027682, AUD: 0.604965, CNY: 0.136267,
+            JPY: 0.00572012, BOB: 0.0782393, CHF: 1.085840, PLN: 0.224370,
+            CUP: 0.0380229, XPF: 0.0083926, IRR: 0.00000047, FJD: 0.396253,
+            GIP: 1.193920, UAH: 0.0203392, ZAR: 0.0521545, ALL: 0.0111589,
+            CDF: 0.000393685, ANG: 0.473687, FKP: 1.193920, CLP: 0.00089055,
+            ZMW: 0.0443588, BRL: 0.152600, DJF: 0.00512725, HUF: 0.00268963,
+            AFN: 0.0141155, THB: 0.0267409, AZN: 0.535733, YER: 0.00385427,
+            AWG: 0.505153, QAR: 0.249995, LAK: 0.0000405219, PEN: 0.266104,
+            BIF: 0.000302975, SLL: 0.00004342, NOK: 0.0932811, IDR: 0.000050001,
+            ARS: 0.000576324, COP: 0.000266104
+        };
+
+
+        // ==========================================
+        // 3. VARIABLES GLOBALES
+        // ==========================================
+
+        let salaires = []; // données nettoyées, calculées une seule fois
+        let graphique;
+
+
+        // ==========================================
+        // 4. CHARGEMENT DES DONNÉES
+        // ==========================================
+
+        async function chargerDonnees() {
+
+            const [we, na] = await Promise.all([
+                fetch("data/survey_results_WE.json").then(r => r.json()),
+                fetch("data/survey_results_NA.json").then(r => r.json())
+            ]);
+
+            const donnees = [
+                ...we.map(d => ({ ...d, continent: "WE" })),
+                ...na.map(d => ({ ...d, continent: "NA" }))
+            ];
+
+            salaires = preparerSalaires(donnees);
+
+            remplirPays();
+            afficherGraphique();
+        }
+
+
+        // ==========================================
+        // 5. CONVERSION EN EUROS
+        // ==========================================
+
+        function convertirDevise(devise, compensation) {
+
+            const taux = tauxParCode[devise.substring(0, 3)];
+
+            if (taux === undefined) {
+                return null;
+            }
+
+            return Number(compensation) * taux;
+        }
+
+
+        // ==========================================
+        // 6. NIVEAU D'ÉTUDES : valeur brute -> index dans NIVEAUX (-1 si inconnu)
+        // ==========================================
+
+        function obtenirNiveau(niveauEtudes) {
+            return NIVEAUX.findIndex(n => niveauEtudes.includes(n.motCle));
+        }
+
+        function nomPays(pays) {
+            return NOMS_PAYS[pays] || pays;
+        }
+
+
+        // ==========================================
+        // 7. PRÉPARATION DES SALAIRES (une seule fois)
+        // ==========================================
+
+        function preparerSalaires(reponses) {
+
+            const resultats = [];
+
+            for (const reponse of reponses) {
+
+                if (
+                    (SEULEMENT_PROFESSIONNELS && reponse.MainBranch !== "I am a developer by profession") ||
+                    !reponse.Country || reponse.Country === "NA" ||
+                    !reponse.Currency || reponse.Currency === "NA" ||
+                    !reponse.CompTotal || reponse.CompTotal === "NA" ||
+                    !reponse.EdLevel || reponse.EdLevel === "NA"
+                ) {
+                    continue;
+                }
+
+                const niveau = obtenirNiveau(reponse.EdLevel);
+                const compensation = convertirDevise(reponse.Currency, reponse.CompTotal);
+
+                if (
+                    niveau !== -1 &&
+                    compensation !== null &&
+                    Number.isFinite(compensation) &&
+                    compensation >= SALAIRE_MIN &&
+                    compensation <= SALAIRE_MAX
+                ) {
+                    resultats.push({
+                        continent: reponse.continent,
+                        country: reponse.Country,
+                        compensation: compensation,
+                        niveau: niveau
+                    });
+                }
+            }
+
+            return resultats;
+        }
+
+
+        // ==========================================
+        // 8. FILTRAGE ET LISTE DES PAYS
+        // ==========================================
+
+        function filtrerSelection(continent, pays) {
+            return salaires.filter(d =>
+                (continent === "ALL" || d.continent === continent) &&
+                (pays === "ALL" || d.country === pays)
+            );
+        }
+
+        function remplirPays() {
+
+            const continent = document.getElementById("continent").value;
+            const listePays = document.getElementById("pays");
+            const choixActuel = listePays.value;
+
+            // Pays qui ont réellement des données exploitables
+            const pays = [...new Set(
+                filtrerSelection(continent, "ALL").map(d => d.country)
+            )].sort((a, b) => nomPays(a).localeCompare(nomPays(b), "fr"));
+
+            listePays.innerHTML = "";
+            listePays.add(new Option("Tous les pays", "ALL"));
+
+            pays.forEach(p => {
+                listePays.add(new Option(nomPays(p), p));
+            });
+
+            // On garde le choix actuel s'il existe encore, sinon "Tous les pays"
+            listePays.value = pays.includes(choixActuel) ? choixActuel : "ALL";
+        }
+
+
+        // ==========================================
+        // 9. MOYENNE PAR NIVEAU D'ÉTUDES
+        // ==========================================
+
+        function moyenneParNiveau(elements) {
+
+            const groupes = NIVEAUX.map(() => ({ total: 0, nombre: 0 }));
+
+            for (const element of elements) {
+                groupes[element.niveau].total += element.compensation;
+                groupes[element.niveau].nombre++;
+            }
+
+            // Résultat trié par niveau d'études (ordre du tableau NIVEAUX)
+            return groupes.map((groupe, i) => ({
+                cle: NIVEAUX[i].libelle,
+                moyenne: groupe.nombre > 0 ? groupe.total / groupe.nombre : 0,
+                nombre: groupe.nombre
+            }));
+        }
+
+
+        // ==========================================
+        // 10. AFFICHER LE GRAPHIQUE
+        // ==========================================
+
+        function afficherGraphique() {
+
+            const continent = document.getElementById("continent").value;
+            const pays = document.getElementById("pays").value;
+
+            const selection = filtrerSelection(continent, pays);
+
+            const tous = moyenneParNiveau(selection).filter(m => m.nombre > 0);
+            const moyennes = tous.filter(m => m.nombre >= MIN_REPONDANTS);
+            const masques = tous.length - moyennes.length;
+
+            let texte = selection.length + " répondant(s) pour cette sélection";
+            if (masques > 0) {
+                texte += " — " + masques + " niveau(x) masqué(s) (moins de "
+                    + MIN_REPONDANTS + " réponses)";
+            }
+            document.getElementById("message").textContent = texte;
+
+            if (graphique) {
+                graphique.destroy();
+            }
+
+            graphique = new Chart(
+                document.getElementById("graphique"),
+                {
+                    type: "bar",
+                    data: {
+                        labels: moyennes.map(m => m.cle),
+                        datasets: [{
+                            label: "Salaire moyen (€)",
+                            data: moyennes.map(m => m.moyenne),
+                            backgroundColor: "#4C78A8"
+                        }]
+                    },
+                    options: {
+                        indexAxis: "y",
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        scales: {
+                            x: {
+                                beginAtZero: true,
+                                ticks: {
+                                    callback: valeur =>
+                                        valeur.toLocaleString("fr-FR") + " €"
+                                },
+                                title: {
+                                    display: true,
+                                    text: "Salaire moyen (€)"
+                                }
+                            },
+                            y: {
+                                title: {
+                                    display: true,
+                                    text: "Niveau d'études"
+                                }
+                            }
+                        },
+                        plugins: {
+                            tooltip: {
+                                callbacks: {
+                                    label: contexte => {
+                                        const moyenne = Math.round(contexte.parsed.x)
+                                            .toLocaleString("fr-FR");
+                                        const n = moyennes[contexte.dataIndex].nombre;
+                                        return moyenne + " € (" + n + " réponses)";
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            );
+        }
+
+
+        // ==========================================
+        // 11. ÉVÉNEMENTS
+        // ==========================================
+
+        document.getElementById("continent")
+            .addEventListener("change", () => {
+                remplirPays();
+                afficherGraphique();
+            });
+
+        document.getElementById("pays")
+            .addEventListener("change", afficherGraphique);
+
+
+        // ==========================================
+        // 12. LANCEMENT
+        // ==========================================
+
+        chargerDonnees().catch(erreur => {
+            console.error("Erreur au chargement :", erreur);
+            document.getElementById("message").textContent =
+                "Impossible de charger les données (voir la console).";
+        });
+
+    </script>
+
+</body>
+</html>
