@@ -1,116 +1,44 @@
 <!DOCTYPE html>
 <html lang="fr">
-
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Revenu moyen selon les frameworks web</title>
-
-    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
-
-    <style>
-        body {
-            font-family: Arial, sans-serif;
-            margin: 30px;
-        }
-
-        .filtres {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 20px;
-            margin-bottom: 20px;
-        }
-
-        select {
-            padding: 8px;
-        }
-
-        /* La hauteur est ajustée en JavaScript selon le nombre de barres */
-        .graphique {
-            position: relative;
-            height: 550px;
-        }
-    </style>
+    <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.6.4/jquery.min.js"></script>
+    <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"> </script>
 </head>
-
 <body>
-
     <h1>Revenu moyen selon les frameworks web utilisés</h1>
 
-    <div class="filtres">
+    <label for="continent">Continent : </label>
+    <select id="continent">
+        <option value="ALL">Tous les continents</option>
+        <option value="NA">Amérique du Nord</option>
+        <option value="WE">Europe de l'Ouest</option>
+    </select>
 
-        <div>
-            <label for="continent">Continent :</label>
-            <select id="continent">
-                <option value="ALL">Tous les continents</option>
-                <option value="NA">Amérique du Nord</option>
-                <option value="WE">Europe de l'Ouest</option>
-            </select>
-        </div>
+    <label for="pays">Pays : </label>
+    <select id="pays">
+        <option value="ALL">Tous les pays</option>
+    </select>
 
-        <div>
-            <label for="pays">Pays :</label>
-            <select id="pays">
-                <option value="ALL">Tous les pays</option>
-            </select>
-        </div>
+    <label for="experience">Années d'expérience : </label>
+    <select id="experience">
+        <option value="ALL">Toutes</option>
+    </select>
 
-        <div>
-            <label for="experience">Années d'expérience :</label>
-            <select id="experience">
-                <option value="ALL">Toutes</option>
-            </select>
-        </div>
-
-    </div>
-
-    <p id="message">Chargement des données…</p>
-
-    <div class="graphique" id="zoneGraphique">
-        <canvas id="graphique"></canvas>
-    </div>
+    <p id="message"></p>
+    <canvas id="graphique"></canvas>
 
     <script>
-
-        // ==========================================
-        // 1. PARAMÈTRES
-        // ==========================================
+        let chart;
+        let salaires = [];
 
         const SALAIRE_MIN = 1000;
         const SALAIRE_MAX = 500000;
-
-        // En dessous de ce nombre de réponses, la moyenne n'est pas représentative
         const MIN_REPONDANTS = 10;
 
-        // Hauteur du graphique : une ligne par framework
-        const HAUTEUR_PAR_BARRE = 28;
-        const HAUTEUR_MIN = 300;
-
-        // true : uniquement les développeurs professionnels (MainBranch)
-        // false : toutes les réponses (comme les autres graphiques du projet)
-        const SEULEMENT_PROFESSIONNELS = true;
-
-        // Noms d'affichage raccourcis (la valeur brute reste utilisée pour filtrer)
-        const NOMS_PAYS = {
-            "United States of America": "États-Unis",
-            "United Kingdom of Great Britain and Northern Ireland": "Royaume-Uni",
-            "Germany": "Allemagne",
-            "Netherlands": "Pays-Bas",
-            "Spain": "Espagne",
-            "Belgium": "Belgique",
-            "Italy": "Italie",
-            "Switzerland": "Suisse",
-            "Poland": "Pologne"
-        };
-
-
-        // ==========================================
-        // 2. TAUX DE CONVERSION VERS L'EURO (par code de devise)
-        // ==========================================
-
-        // Le code à 3 lettres est la seule partie fiable de la valeur "Currency"
-        // (ex : "CHF\tSwiss franc", "EUR European Euro" : séparateur et casse variables)
-        const tauxParCode = {
+        let tauxParCode = {
             USD: 0.909900, CAD: 0.635403, UZS: 0.0000763013, UGX: 0.000216153,
             AED: 0.247672, SAR: 0.243149, GHS: 0.0775719, EUR: 1.000000,
             MYR: 0.222242, BGN: 0.511333, ILS: 0.273285, AMD: 0.00253046,
@@ -127,119 +55,100 @@
             ARS: 0.000576324, COP: 0.000266104
         };
 
+        $.getJSON("data/survey_results_WE.json", function(we){
+            $.getJSON("data/survey_results_NA.json", function(na){
+                let donnees = [];
 
-        // ==========================================
-        // 3. VARIABLES GLOBALES
-        // ==========================================
+                for (let i = 0; i < we.length; i++){
+                    we[i].continent = "WE";
+                    donnees.push(we[i]);
+                }
+                for (let i = 0; i < na.length; i++){
+                    na[i].continent = "NA";
+                    donnees.push(na[i]);
+                }
 
-        let salaires = []; // données nettoyées, calculées une seule fois
-        let graphique;
+                salaires = preparerSalaires(donnees);
+                remplirPays();
+                remplirExperience();
+                loadChart();
+            })
+        })
 
-
-        // ==========================================
-        // 4. CHARGEMENT DES DONNÉES
-        // ==========================================
-
-        async function chargerDonnees() {
-
-            const [we, na] = await Promise.all([
-                fetch("data/survey_results_WE.json").then(r => r.json()),
-                fetch("data/survey_results_NA.json").then(r => r.json())
-            ]);
-
-            const donnees = [
-                ...we.map(d => ({ ...d, continent: "WE" })),
-                ...na.map(d => ({ ...d, continent: "NA" }))
-            ];
-
-            salaires = preparerSalaires(donnees);
-
-            remplirPays();
-            remplirExperience();
-            afficherGraphique();
-        }
-
-
-        // ==========================================
-        // 5. CONVERSIONS
-        // ==========================================
-
-        function convertirDevise(devise, compensation) {
-
-            const taux = tauxParCode[devise.substring(0, 3)];
-
-            if (taux === undefined) {
+        function convertirDevise(devise, compensation){
+            let taux = tauxParCode[devise.substring(0, 3)];
+            if (taux === undefined){
                 return null;
             }
-
             return Number(compensation) * taux;
         }
 
         // "Less than 1 year" -> 0, "More than 50 years" -> 50, "NA" -> null
-        function convertirExperience(experience) {
-
-            if (!experience || experience === "NA") return null;
-            if (experience === "Less than 1 year") return 0;
-            if (experience === "More than 50 years") return 50;
-
-            const annees = Number(experience);
-            return Number.isFinite(annees) ? annees : null;
+        function convertirExperience(experience){
+            if (!experience || experience == "NA"){
+                return null;
+            }
+            if (experience == "Less than 1 year"){
+                return 0;
+            }
+            if (experience == "More than 50 years"){
+                return 50;
+            }
+            let annees = Number(experience);
+            if (isNaN(annees)){
+                return null;
+            }
+            return annees;
         }
 
         // "Angular;Express;Node.js" -> ["Angular", "Express", "Node.js"]
-        // "NA" ou vide -> [] (aucun framework renseigné)
-        function separerFrameworks(texte) {
+        function separerFrameworks(texte){
+            let result = [];
 
-            if (!texte || texte === "NA") return [];
+            if (!texte || texte == "NA"){
+                return result;
+            }
 
-            return texte.split(";")
-                .map(f => f.trim())
-                .filter(f => f !== "" && f !== "NA");
+            let morceaux = texte.split(";");
+            for (let i = 0; i < morceaux.length; i++){
+                let framework = morceaux[i].trim();
+                if (framework != "" && framework != "NA"){
+                    result.push(framework);
+                }
+            }
+            return result;
         }
 
-        function nomPays(pays) {
-            return NOMS_PAYS[pays] || pays;
-        }
-
-        function libelleExperience(annees) {
-            if (annees === 0) return "Moins de 1 an";
-            if (annees === 1) return "1 an";
+        function libelleExperience(annees){
+            if (annees == 0){
+                return "Moins de 1 an";
+            }
+            if (annees == 1){
+                return "1 an";
+            }
             return annees + " ans";
         }
 
+        function preparerSalaires(reponses){
+            let resultats = [];
 
-        // ==========================================
-        // 6. PRÉPARATION DES SALAIRES (une seule fois)
-        // ==========================================
+            for (let i = 0; i < reponses.length; i++){
+                let reponse = reponses[i];
 
-        function preparerSalaires(reponses) {
-
-            const resultats = [];
-
-            for (const reponse of reponses) {
-
-                if (
-                    (SEULEMENT_PROFESSIONNELS && reponse.MainBranch !== "I am a developer by profession") ||
-                    !reponse.Country || reponse.Country === "NA" ||
-                    !reponse.Currency || reponse.Currency === "NA" ||
-                    !reponse.CompTotal || reponse.CompTotal === "NA"
-                ) {
+                if (reponse.MainBranch != "I am a developer by profession" ||
+                    !reponse.Country || reponse.Country == "NA" ||
+                    !reponse.Currency || reponse.Currency == "NA" ||
+                    !reponse.CompTotal || reponse.CompTotal == "NA"){
                     continue;
                 }
 
-                const frameworks = separerFrameworks(reponse.WebframeHaveWorkedWith);
-                const experience = convertirExperience(reponse.YearsCodePro);
-                const compensation = convertirDevise(reponse.Currency, reponse.CompTotal);
+                let frameworks = separerFrameworks(reponse.WebframeHaveWorkedWith);
+                let experience = convertirExperience(reponse.YearsCodePro);
+                let compensation = convertirDevise(reponse.Currency, reponse.CompTotal);
 
-                // Sans framework ou sans expérience renseignée, la réponse est inutilisable ici
-                if (
-                    frameworks.length > 0 &&
-                    experience !== null &&
-                    compensation !== null &&
-                    Number.isFinite(compensation) &&
-                    compensation >= SALAIRE_MIN &&
-                    compensation <= SALAIRE_MAX
-                ) {
+                if (frameworks.length > 0 && experience !== null &&
+                    compensation !== null && !isNaN(compensation) &&
+                    compensation >= SALAIRE_MIN && compensation <= SALAIRE_MAX){
                     resultats.push({
                         continent: reponse.continent,
                         country: reponse.Country,
@@ -249,226 +158,205 @@
                     });
                 }
             }
-
             return resultats;
         }
 
-
-        // ==========================================
-        // 7. FILTRAGE
-        // ==========================================
-
-        // experience : "ALL" ou un nombre d'années (en texte, venant de la liste déroulante)
-        function filtrerSelection(continent, pays, experience) {
-            return salaires.filter(d =>
-                (continent === "ALL" || d.continent === continent) &&
-                (pays === "ALL" || d.country === pays) &&
-                (experience === "ALL" || d.experience === Number(experience))
-            );
+        // experience : "ALL" ou un nombre d'années (texte venant de la liste)
+        function filtrerSelection(continent, pays, experience){
+            let result = [];
+            for (let i = 0; i < salaires.length; i++){
+                if ((continent == "ALL" || salaires[i].continent == continent) &&
+                    (pays == "ALL" || salaires[i].country == pays) &&
+                    (experience == "ALL" || salaires[i].experience == experience)){
+                    result.push(salaires[i]);
+                }
+            }
+            return result;
         }
 
-
-        // ==========================================
-        // 8. LISTES DÉROULANTES
-        // ==========================================
-
-        function remplirPays() {
-
-            const continent = document.getElementById("continent").value;
-            const listePays = document.getElementById("pays");
-            const choixActuel = listePays.value;
-
-            // Pays qui ont réellement des données exploitables
-            const pays = [...new Set(
-                filtrerSelection(continent, "ALL", "ALL").map(d => d.country)
-            )].sort((a, b) => nomPays(a).localeCompare(nomPays(b), "fr"));
-
-            listePays.innerHTML = "";
-            listePays.add(new Option("Tous les pays", "ALL"));
-
-            pays.forEach(p => {
-                listePays.add(new Option(nomPays(p), p));
-            });
-
-            listePays.value = pays.includes(choixActuel) ? choixActuel : "ALL";
+        function getCountries(continent){
+            let selection = filtrerSelection(continent, "ALL", "ALL");
+            let result = [];
+            for (let i = 0; i < selection.length; i++){
+                if (!result.includes(selection[i].country)){
+                    result.push(selection[i].country);
+                }
+            }
+            result.sort();
+            return result;
         }
 
-        // Les années proposées dépendent du continent et du pays choisis
-        function remplirExperience() {
-
-            const continent = document.getElementById("continent").value;
-            const pays = document.getElementById("pays").value;
-            const listeExperience = document.getElementById("experience");
-            const choixActuel = listeExperience.value;
-
-            const annees = [...new Set(
-                filtrerSelection(continent, pays, "ALL").map(d => d.experience)
-            )].sort((a, b) => a - b);
-
-            listeExperience.innerHTML = "";
-            listeExperience.add(new Option("Toutes", "ALL"));
-
-            annees.forEach(a => {
-                listeExperience.add(new Option(libelleExperience(a), a));
-            });
-
-            const existe = annees.some(a => String(a) === choixActuel);
-            listeExperience.value = existe ? choixActuel : "ALL";
+        function getExperiences(continent, pays){
+            let selection = filtrerSelection(continent, pays, "ALL");
+            let result = [];
+            for (let i = 0; i < selection.length; i++){
+                if (!result.includes(selection[i].experience)){
+                    result.push(selection[i].experience);
+                }
+            }
+            result.sort((a, b) => a - b);
+            return result;
         }
 
+        function remplirPays(){
+            let continent = document.getElementById("continent").value;
+            let dropDown = document.getElementById("pays");
+            let choixActuel = dropDown.value;
+            let countries = getCountries(continent);
 
-        // ==========================================
-        // 9. MOYENNE PAR FRAMEWORK
-        // ==========================================
+            dropDown.innerHTML = "";
 
-        // Un répondant utilisant plusieurs frameworks compte dans chacun d'eux
-        function moyenneParFramework(elements) {
+            let optionAll = document.createElement("option");
+            optionAll.value = "ALL";
+            optionAll.text = "Tous les pays";
+            dropDown.appendChild(optionAll);
 
-            const groupes = {};
+            for (let i = 0; i < countries.length; i++){
+                let option = document.createElement("option");
+                option.value = countries[i];
+                option.text = countries[i];
+                dropDown.appendChild(option);
+            }
 
-            for (const element of elements) {
-                for (const framework of element.frameworks) {
+            if (countries.includes(choixActuel)){
+                dropDown.value = choixActuel;
+            }
+            else {
+                dropDown.value = "ALL";
+            }
+        }
 
-                    if (!groupes[framework]) {
-                        groupes[framework] = { total: 0, nombre: 0 };
-                    }
+        function remplirExperience(){
+            let continent = document.getElementById("continent").value;
+            let pays = document.getElementById("pays").value;
+            let dropDown = document.getElementById("experience");
+            let choixActuel = dropDown.value;
+            let annees = getExperiences(continent, pays);
 
-                    groupes[framework].total += element.compensation;
-                    groupes[framework].nombre++;
+            dropDown.innerHTML = "";
+
+            let optionAll = document.createElement("option");
+            optionAll.value = "ALL";
+            optionAll.text = "Toutes";
+            dropDown.appendChild(optionAll);
+
+            let existe = false;
+            for (let i = 0; i < annees.length; i++){
+                let option = document.createElement("option");
+                option.value = annees[i];
+                option.text = libelleExperience(annees[i]);
+                dropDown.appendChild(option);
+
+                if (String(annees[i]) == choixActuel){
+                    existe = true;
                 }
             }
 
-            return Object.entries(groupes).map(([cle, groupe]) => ({
-                cle: cle,
-                moyenne: groupe.total / groupe.nombre,
-                nombre: groupe.nombre
-            }));
+            if (existe){
+                dropDown.value = choixActuel;
+            }
+            else {
+                dropDown.value = "ALL";
+            }
         }
 
+        // Un répondant qui utilise plusieurs frameworks compte dans chacun
+        // Retourne un Map : framework -> [total des salaires, nombre de réponses]
+        function totauxParFramework(elements){
+            let dictionnary = new Map();
 
-        // ==========================================
-        // 10. AFFICHER LE GRAPHIQUE
-        // ==========================================
+            for (let i = 0; i < elements.length; i++){
+                for (let j = 0; j < elements[i].frameworks.length; j++){
+                    let framework = elements[i].frameworks[j];
 
-        function afficherGraphique() {
-
-            const continent = document.getElementById("continent").value;
-            const pays = document.getElementById("pays").value;
-            const experience = document.getElementById("experience").value;
-
-            const selection = filtrerSelection(continent, pays, experience);
-
-            const tous = moyenneParFramework(selection);
-            const moyennes = tous
-                .filter(m => m.nombre >= MIN_REPONDANTS)
-                .sort((a, b) => b.moyenne - a.moyenne);
-            const masques = tous.length - moyennes.length;
-
-            let texte = selection.length + " répondant(s) pour cette sélection";
-            if (masques > 0) {
-                texte += " — " + masques + " framework(s) masqué(s) (moins de "
-                    + MIN_REPONDANTS + " réponses)";
+                    if (dictionnary.has(framework)){
+                        dictionnary.get(framework)[0] += elements[i].compensation;
+                        dictionnary.get(framework)[1]++;
+                    }
+                    else {
+                        dictionnary.set(framework, [elements[i].compensation, 1]);
+                    }
+                }
             }
-            if (moyennes.length === 0) {
-                texte += " — pas assez de données pour afficher un graphique.";
+            return dictionnary;
+        }
+
+        // Retourne [noms des frameworks, moyennes] triés du mieux payé au moins bien payé
+        function getMoyennes(dictionnary){
+            let entries = [...dictionnary];
+            entries.sort((a, b) => (b[1][0] / b[1][1]) - (a[1][0] / a[1][1]));
+
+            let noms = [];
+            let moyennes = [];
+
+            for (let i = 0; i < entries.length; i++){
+                if (entries[i][1][1] >= MIN_REPONDANTS){
+                    noms.push(entries[i][0]);
+                    moyennes.push(Math.round(entries[i][1][0] / entries[i][1][1]));
+                }
             }
-            document.getElementById("message").textContent = texte;
+            return [noms, moyennes];
+        }
 
-            // Une barre = une ligne : on adapte la hauteur au nombre de frameworks
-            document.getElementById("zoneGraphique").style.height =
-                Math.max(HAUTEUR_MIN, moyennes.length * HAUTEUR_PAR_BARRE + 100) + "px";
+        function treatData(){
+            let continent = document.getElementById("continent").value;
+            let pays = document.getElementById("pays").value;
+            let experience = document.getElementById("experience").value;
+            let selection = filtrerSelection(continent, pays, experience);
 
-            if (graphique) {
-                graphique.destroy();
-            }
+            document.getElementById("message").textContent =
+                selection.length + " répondant(s) pour cette sélection";
 
-            graphique = new Chart(
-                document.getElementById("graphique"),
-                {
-                    type: "bar",
-                    data: {
-                        labels: moyennes.map(m => m.cle),
-                        datasets: [{
-                            label: "Salaire moyen (€)",
-                            data: moyennes.map(m => m.moyenne),
-                            backgroundColor: "#4C78A8"
-                        }]
-                    },
-                    options: {
-                        indexAxis: "y",
-                        responsive: true,
-                        maintainAspectRatio: false,
-                        scales: {
-                            x: {
-                                beginAtZero: true,
-                                ticks: {
-                                    callback: valeur =>
-                                        valeur.toLocaleString("fr-FR") + " €"
-                                },
-                                title: {
-                                    display: true,
-                                    text: "Salaire moyen (€)"
-                                }
-                            },
-                            y: {
-                                title: {
-                                    display: true,
-                                    text: "Framework web"
-                                }
-                            }
-                        },
-                        plugins: {
-                            tooltip: {
-                                callbacks: {
-                                    label: contexte => {
-                                        const moyenne = Math.round(contexte.parsed.x)
-                                            .toLocaleString("fr-FR");
-                                        const n = moyennes[contexte.dataIndex].nombre;
-                                        return moyenne + " € (" + n + " réponses)";
-                                    }
-                                }
-                            }
+            return getMoyennes(totauxParFramework(selection));
+        }
+
+        function loadChart(){
+            let result = treatData();
+
+            let canvas = document.getElementById("graphique");
+            chart = new Chart(canvas, {
+                type: 'bar',
+                data: {
+                    labels: result[0],
+                    datasets: [{
+                        label: "Salaire moyen (€)",
+                        data: result[1],
+                        backgroundColor: "#4C78A8"
+                    }]
+                },
+                options: {
+                    scales: {
+                        y: {
+                            beginAtZero: true
                         }
                     }
                 }
-            );
+            });
         }
 
+        function updateChart(){
+            let result = treatData();
 
-        // ==========================================
-        // 11. ÉVÉNEMENTS
-        // ==========================================
+            chart.data.labels = result[0];
+            chart.data.datasets[0].data = result[1];
 
-        document.getElementById("continent")
-            .addEventListener("change", () => {
-                remplirPays();
-                remplirExperience();
-                afficherGraphique();
-            });
+            chart.update();
+        }
 
-        document.getElementById("pays")
-            .addEventListener("change", () => {
-                remplirExperience();
-                afficherGraphique();
-            });
-
-        document.getElementById("experience")
-            .addEventListener("change", afficherGraphique);
-
-
-        // ==========================================
-        // 12. LANCEMENT
-        // ==========================================
-
-        chargerDonnees().catch(erreur => {
-            console.error("Erreur au chargement :", erreur);
-            document.getElementById("message").textContent =
-                "Impossible de charger les données (voir la console).";
+        document.getElementById("continent").addEventListener("change", function(){
+            remplirPays();
+            remplirExperience();
+            updateChart();
         });
 
-    </script>
+        document.getElementById("pays").addEventListener("change", function(){
+            remplirExperience();
+            updateChart();
+        });
 
+        document.getElementById("experience").addEventListener("change", function(){
+            updateChart();
+        });
+    </script>
 </body>
 </html>
-
-outilsDeCommunicationParMetier

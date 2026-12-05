@@ -1,152 +1,94 @@
 <!DOCTYPE html>
 <html lang="fr">
-
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Outils de communication par métier</title>
-
-    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
-
-    <style>
-        body {
-            font-family: Arial, sans-serif;
-            margin: 30px;
-        }
-
-        .filtres {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 20px;
-            margin-bottom: 20px;
-        }
-
-        select {
-            padding: 8px;
-        }
-
-        .graphique {
-            height: 450px;
-        }
-    </style>
+    <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.6.4/jquery.min.js"></script>
+    <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"> </script>
 </head>
-
 <body>
-
     <h1>Top des outils de communication utilisés au travail</h1>
 
-    <div class="filtres">
+    <label for="continent">Continent : </label>
+    <select id="continent">
+        <option value="ALL">Tous les continents</option>
+        <option value="NA">Amérique du Nord</option>
+        <option value="WE">Europe de l'Ouest</option>
+    </select>
 
-        <div>
-            <label for="continent">Continent :</label>
-            <select id="continent">
-                <option value="ALL">Tous les continents</option>
-                <option value="NA">Amérique du Nord</option>
-                <option value="WE">Europe de l'Ouest</option>
-            </select>
-        </div>
+    <label for="metier">Métier : </label>
+    <select id="metier">
+        <option value="ALL">Tous les métiers</option>
+    </select>
 
-        <div>
-            <label for="metier">Métier :</label>
-            <select id="metier">
-                <option value="ALL">Tous les métiers</option>
-            </select>
-        </div>
+    <label for="top">Taille du top : </label>
+    <select id="top">
+        <option value="5">Top 5</option>
+        <option value="6">Top 6</option>
+        <option value="7">Top 7</option>
+        <option value="8">Top 8</option>
+    </select>
 
-        <div>
-            <label for="top">Taille du top :</label>
-            <select id="top">
-                <option value="5">Top 5</option>
-                <option value="6">Top 6</option>
-                <option value="7">Top 7</option>
-                <option value="8">Top 8</option>
-            </select>
-        </div>
-
-    </div>
-
-    <p id="message">Chargement des données…</p>
-
-    <div class="graphique">
-        <canvas id="graphique"></canvas>
-    </div>
+    <p id="message"></p>
+    <canvas id="graphique"></canvas>
 
     <script>
+        let chart;
+        let reponses = [];
 
-        // ==========================================
-        // 1. PARAMÈTRES
-        // ==========================================
+        $.getJSON("data/survey_results_WE.json", function(we){
+            $.getJSON("data/survey_results_NA.json", function(na){
+                let donnees = [];
 
-        // true : uniquement les développeurs professionnels (MainBranch)
-        // false : toutes les réponses
-        const SEULEMENT_PROFESSIONNELS = true;
+                for (let i = 0; i < we.length; i++){
+                    we[i].continent = "WE";
+                    donnees.push(we[i]);
+                }
+                for (let i = 0; i < na.length; i++){
+                    na[i].continent = "NA";
+                    donnees.push(na[i]);
+                }
 
-        // En dessous de ce nombre de répondants, on prévient que l'échantillon est petit
-        const SEUIL_ECHANTILLON = 30;
-
-
-        // ==========================================
-        // 2. VARIABLES GLOBALES
-        // ==========================================
-
-        let reponses = []; // données nettoyées, calculées une seule fois
-        let graphique;
-
-
-        // ==========================================
-        // 3. CHARGEMENT DES DONNÉES
-        // ==========================================
-
-        async function chargerDonnees() {
-
-            const [we, na] = await Promise.all([
-                fetch("data/survey_results_WE.json").then(r => r.json()),
-                fetch("data/survey_results_NA.json").then(r => r.json())
-            ]);
-
-            const donnees = [
-                ...we.map(d => ({ ...d, continent: "WE" })),
-                ...na.map(d => ({ ...d, continent: "NA" }))
-            ];
-
-            reponses = preparerReponses(donnees);
-
-            remplirMetiers();
-            afficherGraphique();
-        }
-
-
-        // ==========================================
-        // 4. PRÉPARATION DES RÉPONSES (une seule fois)
-        // ==========================================
+                reponses = preparerReponses(donnees);
+                remplirMetiers();
+                loadChart();
+            })
+        })
 
         // "Slack;Zoom" -> ["Slack", "Zoom"] ; "NA" ou vide -> []
-        function separerOutils(texte) {
+        function separerOutils(texte){
+            let result = [];
 
-            if (!texte || texte === "NA") return [];
+            if (!texte || texte == "NA"){
+                return result;
+            }
 
-            return texte.split(";")
-                .map(o => o.trim())
-                .filter(o => o !== "" && o !== "NA");
+            let morceaux = texte.split(";");
+            for (let i = 0; i < morceaux.length; i++){
+                let outil = morceaux[i].trim();
+                if (outil != "" && outil != "NA"){
+                    result.push(outil);
+                }
+            }
+            return result;
         }
 
-        // Garde les réponses avec un métier et au moins un outil renseigné
-        function preparerReponses(donnees) {
+        // On garde les réponses avec un métier et au moins un outil
+        function preparerReponses(donnees){
+            let resultats = [];
 
-            const resultats = [];
+            for (let i = 0; i < donnees.length; i++){
+                let reponse = donnees[i];
 
-            for (const reponse of donnees) {
-
-                if (
-                    (SEULEMENT_PROFESSIONNELS && reponse.MainBranch !== "I am a developer by profession") ||
-                    !reponse.DevType || reponse.DevType === "NA"
-                ) {
+                if (reponse.MainBranch != "I am a developer by profession" ||
+                    !reponse.DevType || reponse.DevType == "NA"){
                     continue;
                 }
 
-                const outils = separerOutils(reponse.OfficeStackSyncHaveWorkedWith);
+                let outils = separerOutils(reponse.OfficeStackSyncHaveWorkedWith);
 
-                if (outils.length > 0) {
+                if (outils.length > 0){
                     resultats.push({
                         continent: reponse.continent,
                         metier: reponse.DevType,
@@ -154,177 +96,151 @@
                     });
                 }
             }
-
             return resultats;
         }
 
-
-        // ==========================================
-        // 5. FILTRAGE
-        // ==========================================
-
-        function filtrerSelection(continent, metier) {
-            return reponses.filter(d =>
-                (continent === "ALL" || d.continent === continent) &&
-                (metier === "ALL" || d.metier === metier)
-            );
-        }
-
-        // Les métiers proposés dépendent du continent choisi
-        function remplirMetiers() {
-
-            const continent = document.getElementById("continent").value;
-            const listeMetiers = document.getElementById("metier");
-            const choixActuel = listeMetiers.value;
-
-            const metiers = [...new Set(
-                filtrerSelection(continent, "ALL").map(d => d.metier)
-            )].sort();
-
-            listeMetiers.innerHTML = "";
-            listeMetiers.add(new Option("Tous les métiers", "ALL"));
-
-            metiers.forEach(m => {
-                listeMetiers.add(new Option(m, m));
-            });
-
-            listeMetiers.value = metiers.includes(choixActuel) ? choixActuel : "ALL";
-        }
-
-
-        // ==========================================
-        // 6. CALCUL DU TOP
-        // ==========================================
-
-        // Nombre de répondants utilisant chaque outil
-        function compterOutils(elements) {
-
-            const compteurs = new Map();
-
-            for (const element of elements) {
-                for (const outil of element.outils) {
-                    compteurs.set(outil, (compteurs.get(outil) || 0) + 1);
+        function filtrerSelection(continent, metier){
+            let result = [];
+            for (let i = 0; i < reponses.length; i++){
+                if ((continent == "ALL" || reponses[i].continent == continent) &&
+                    (metier == "ALL" || reponses[i].metier == metier)){
+                    result.push(reponses[i]);
                 }
             }
-
-            return compteurs;
+            return result;
         }
 
-        // Les n outils les plus utilisés (égalité : ordre alphabétique)
-        function obtenirTop(compteurs, n) {
-
-            const entrees = [...compteurs];
-
-            entrees.sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
-
-            return entrees.slice(0, n).map(([outil, nombre]) => ({
-                outil: outil,
-                nombre: nombre
-            }));
+        function getMetiers(continent){
+            let selection = filtrerSelection(continent, "ALL");
+            let result = [];
+            for (let i = 0; i < selection.length; i++){
+                if (!result.includes(selection[i].metier)){
+                    result.push(selection[i].metier);
+                }
+            }
+            result.sort();
+            return result;
         }
 
+        function remplirMetiers(){
+            let continent = document.getElementById("continent").value;
+            let dropDown = document.getElementById("metier");
+            let choixActuel = dropDown.value;
+            let metiers = getMetiers(continent);
 
-        // ==========================================
-        // 7. AFFICHER LE GRAPHIQUE
-        // ==========================================
+            dropDown.innerHTML = "";
 
-        function afficherGraphique() {
+            let optionAll = document.createElement("option");
+            optionAll.value = "ALL";
+            optionAll.text = "Tous les métiers";
+            dropDown.appendChild(optionAll);
 
-            const continent = document.getElementById("continent").value;
-            const metier = document.getElementById("metier").value;
-            const n = Number(document.getElementById("top").value);
-
-            const selection = filtrerSelection(continent, metier);
-            const top = obtenirTop(compterOutils(selection), n);
-            const total = selection.length;
-
-            let texte = total + " répondant(s) pour cette sélection";
-            if (total < SEUIL_ECHANTILLON) {
-                texte += " — échantillon réduit, résultats à interpréter avec prudence";
-            }
-            document.getElementById("message").textContent = texte;
-
-            if (graphique) {
-                graphique.destroy();
+            for (let i = 0; i < metiers.length; i++){
+                let option = document.createElement("option");
+                option.value = metiers[i];
+                option.text = metiers[i];
+                dropDown.appendChild(option);
             }
 
-            graphique = new Chart(
-                document.getElementById("graphique"),
-                {
-                    type: "bar",
-                    data: {
-                        labels: top.map(t => t.outil),
-                        datasets: [{
-                            label: "Nombre de répondants utilisant l'outil",
-                            data: top.map(t => t.nombre),
-                            backgroundColor: "#4C78A8"
-                        }]
-                    },
-                    options: {
-                        indexAxis: "y",
-                        responsive: true,
-                        maintainAspectRatio: false,
-                        scales: {
-                            x: {
-                                beginAtZero: true,
-                                ticks: { precision: 0 },
-                                title: {
-                                    display: true,
-                                    text: "Nombre de répondants"
-                                }
-                            },
-                            y: {
-                                title: {
-                                    display: true,
-                                    text: "Outil de communication"
-                                }
-                            }
-                        },
-                        plugins: {
-                            tooltip: {
-                                callbacks: {
-                                    label: contexte => {
-                                        const nombre = contexte.parsed.x;
-                                        const pourcentage = (nombre / total * 100).toFixed(1);
-                                        return nombre + " répondants (" + pourcentage + " %)";
-                                    }
-                                }
-                            }
+            if (metiers.includes(choixActuel)){
+                dropDown.value = choixActuel;
+            }
+            else {
+                dropDown.value = "ALL";
+            }
+        }
+
+        // Nombre de répondants qui utilisent chaque outil
+        function numberOfUsersByTool(elements){
+            let dictionnary = new Map();
+
+            for (let i = 0; i < elements.length; i++){
+                for (let j = 0; j < elements[i].outils.length; j++){
+                    let outil = elements[i].outils[j];
+
+                    if (dictionnary.has(outil)){
+                        dictionnary.set(outil, dictionnary.get(outil) + 1);
+                    }
+                    else {
+                        dictionnary.set(outil, 1);
+                    }
+                }
+            }
+            return dictionnary;
+        }
+
+        // Retourne [noms des outils, nombres] pour les n premiers
+        function getnFirsts(dictionnary, n){
+            let nomsOutils = [];
+            let nombres = [];
+
+            let entries = [...dictionnary];
+            entries.sort((a, b) => b[1] - a[1]);
+
+            for (let i = 0; i < Math.min(n, entries.length); i++){
+                nomsOutils.push(entries[i][0]);
+                nombres.push(entries[i][1]);
+            }
+            return [nomsOutils, nombres];
+        }
+
+        function treatData(){
+            let continent = document.getElementById("continent").value;
+            let metier = document.getElementById("metier").value;
+            let n = parseInt(document.getElementById("top").value);
+            let selection = filtrerSelection(continent, metier);
+
+            document.getElementById("message").textContent =
+                selection.length + " répondant(s) pour cette sélection";
+
+            return getnFirsts(numberOfUsersByTool(selection), n);
+        }
+
+        function loadChart(){
+            let result = treatData();
+
+            let canvas = document.getElementById("graphique");
+            chart = new Chart(canvas, {
+                type: 'bar',
+                data: {
+                    labels: result[0],
+                    datasets: [{
+                        label: "Nombre de répondants utilisant l'outil",
+                        data: result[1],
+                        backgroundColor: "#4C78A8"
+                    }]
+                },
+                options: {
+                    scales: {
+                        y: {
+                            beginAtZero: true
                         }
                     }
                 }
-            );
+            });
         }
 
+        function updateChart(){
+            let result = treatData();
 
-        // ==========================================
-        // 8. ÉVÉNEMENTS
-        // ==========================================
+            chart.data.labels = result[0];
+            chart.data.datasets[0].data = result[1];
 
-        document.getElementById("continent")
-            .addEventListener("change", () => {
-                remplirMetiers();
-                afficherGraphique();
-            });
+            chart.update();
+        }
 
-        document.getElementById("metier")
-            .addEventListener("change", afficherGraphique);
-
-        document.getElementById("top")
-            .addEventListener("change", afficherGraphique);
-
-
-        // ==========================================
-        // 9. LANCEMENT
-        // ==========================================
-
-        chargerDonnees().catch(erreur => {
-            console.error("Erreur au chargement :", erreur);
-            document.getElementById("message").textContent =
-                "Impossible de charger les données (voir la console).";
+        document.getElementById("continent").addEventListener("change", function(){
+            remplirMetiers();
+            updateChart();
         });
 
-    </script>
+        document.getElementById("metier").addEventListener("change", function(){
+            updateChart();
+        });
 
+        document.getElementById("top").addEventListener("change", function(){
+            updateChart();
+        });
+    </script>
 </body>
 </html>
