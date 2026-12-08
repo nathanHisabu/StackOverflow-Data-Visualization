@@ -12,6 +12,11 @@ const graphiques = [os, cloud, experience, etudes, frameworks, communication];
 
 const listeContinent = document.getElementById("continent");
 const etat = document.getElementById("etat");
+const texteEtat = document.getElementById("etat-texte");
+const contenu = document.getElementById("contenu");
+
+// Pendant le chargement, le filtre continent ne sert à rien
+listeContinent.disabled = true;
 
 try {
     const reponses = await chargerDonnees();
@@ -19,9 +24,17 @@ try {
     const actualiserTout = () => actualisations.forEach(actualiser => actualiser(listeContinent.value));
 
     listeContinent.addEventListener("change", actualiserTout);
+
+    // On affiche le contenu AVANT de dessiner : Chart.js (responsive) a besoin
+    // que les canvas soient visibles pour calculer leur taille.
+    contenu.hidden = false;
     actualiserTout();
-    etat.hidden = true;
+
+    listeContinent.disabled = false;
+    etat.hidden = true; // le loader disparaît
 } catch (erreur) {
     console.error("Erreur au démarrage :", erreur);
-    etat.textContent = "Impossible d'afficher les graphiques (voir la console).";
+    etat.classList.add("erreur"); // le spinner disparaît, le message reste en rouge
+    texteEtat.textContent = "Impossible d'afficher les graphiques (voir la console).";
+    // Le contenu reste caché : pas de graphiques vides en cas d'erreur
 }

@@ -55,3 +55,45 @@ header select { margin-left: 8px; }
 
 .zone-graphique { position: relative; height: 450px; }
 .zone-graphique.grande { height: 600px; }
+
+
+/* Indicateur de chargement */
+.chargement {
+    position: fixed;
+    inset: 0;
+    z-index: 10;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    background: #f4f6f8;
+    color: #616e7c;
+}
+
+.chargement p { margin: 0; }
+
+/* Important : display:flex ci-dessus écraserait l'attribut hidden sans cette règle */
+.chargement[hidden] { display: none; }
+
+.spinner {
+    width: 40px;
+    height: 40px;
+    border: 4px solid #dde3e9;
+    border-top-color: #4C78A8;
+    border-radius: 50%;
+    animation: rotation 0.8s linear infinite;
+}
+
+@keyframes rotation {
+    to { transform: rotate(360deg); }
+}
+
+/* En cas d'erreur, on cache le spinner et on garde le message */
+.chargement.erreur { color: #c0392b; }
+.chargement.erreur .spinner { display: none; }
+
+/* Respecte les utilisateurs qui désactivent les animations */
+@media (prefers-reduced-motion: reduce) {
+    .spinner { animation-duration: 3s; }
+}

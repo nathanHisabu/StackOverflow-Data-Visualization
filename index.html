@@ -22,75 +22,82 @@
     </header>
 
     <main>
-        <p id="etat">Chargement des données…</p>
+        <div id="etat" class="chargement" role="status" aria-live="polite">
+            <div class="spinner" aria-hidden="true"></div>
+            <p id="etat-texte">Chargement des données…</p>
+        </div>
 
-        <section class="carte">
-            <h2>Salaire moyen selon l'expérience</h2>
-            <div class="filtres">
-                <select id="exp-pays" aria-label="Pays"></select>
-            </div>
-            <p class="message" id="exp-message"></p>
-            <div class="zone-graphique"><canvas id="exp-graphique"></canvas></div>
-        </section>
+        <div id="contenu" hidden>
 
-        <section class="carte">
-            <h2>Salaire moyen selon le niveau d'études</h2>
-            <div class="filtres">
-                <select id="etudes-pays" aria-label="Pays"></select>
-            </div>
-            <p class="message" id="etudes-message"></p>
-            <div class="zone-graphique"><canvas id="etudes-graphique"></canvas></div>
-        </section>
+            <section class="carte">
+                <h2>Salaire moyen selon l'expérience</h2>
+                <div class="filtres">
+                    <select id="exp-pays" aria-label="Pays"></select>
+                </div>
+                <p class="message" id="exp-message"></p>
+                <div class="zone-graphique"><canvas id="exp-graphique"></canvas></div>
+            </section>
 
-        <section class="carte">
-            <h2>Salaire moyen selon les plateformes cloud</h2>
-            <div class="filtres">
-                <select id="cloud-pays" aria-label="Pays"></select>
-                <select id="cloud-experience" aria-label="Années d'expérience"></select>
-            </div>
-            <p class="message" id="cloud-message"></p>
-            <div class="zone-graphique grande"><canvas id="cloud-graphique"></canvas></div>
-        </section>
+            <section class="carte">
+                <h2>Salaire moyen selon le niveau d'études</h2>
+                <div class="filtres">
+                    <select id="etudes-pays" aria-label="Pays"></select>
+                </div>
+                <p class="message" id="etudes-message"></p>
+                <div class="zone-graphique"><canvas id="etudes-graphique"></canvas></div>
+            </section>
 
-        <section class="carte">
-            <h2>Salaire moyen selon les frameworks web</h2>
-            <div class="filtres">
-                <select id="frameworks-pays" aria-label="Pays"></select>
-                <select id="frameworks-experience" aria-label="Années d'expérience"></select>
-            </div>
-            <p class="message" id="frameworks-message"></p>
-            <div class="zone-graphique grande"><canvas id="frameworks-graphique"></canvas></div>
-        </section>
+            <section class="carte">
+                <h2>Salaire moyen selon les plateformes cloud</h2>
+                <div class="filtres">
+                    <select id="cloud-pays" aria-label="Pays"></select>
+                    <select id="cloud-experience" aria-label="Années d'expérience"></select>
+                </div>
+                <p class="message" id="cloud-message"></p>
+                <div class="zone-graphique grande"><canvas id="cloud-graphique"></canvas></div>
+            </section>
 
-        <section class="carte">
-            <h2>Top des systèmes d'exploitation au travail</h2>
-            <div class="filtres">
-                <select id="os-metier" aria-label="Métier"></select>
-                <select id="os-top" aria-label="Taille du top">
-                    <option value="5">Top 5</option>
-                    <option value="6">Top 6</option>
-                    <option value="7">Top 7</option>
-                    <option value="8">Top 8</option>
-                </select>
-            </div>
-            <p class="message" id="os-message"></p>
-            <div class="zone-graphique"><canvas id="os-graphique"></canvas></div>
-        </section>
+            <section class="carte">
+                <h2>Salaire moyen selon les frameworks web</h2>
+                <div class="filtres">
+                    <select id="frameworks-pays" aria-label="Pays"></select>
+                    <select id="frameworks-experience" aria-label="Années d'expérience"></select>
+                </div>
+                <p class="message" id="frameworks-message"></p>
+                <div class="zone-graphique grande"><canvas id="frameworks-graphique"></canvas></div>
+            </section>
 
-        <section class="carte">
-            <h2>Top des outils de communication au travail</h2>
-            <div class="filtres">
-                <select id="comm-metier" aria-label="Métier"></select>
-                <select id="comm-top" aria-label="Taille du top">
-                    <option value="5">Top 5</option>
-                    <option value="6">Top 6</option>
-                    <option value="7">Top 7</option>
-                    <option value="8">Top 8</option>
-                </select>
-            </div>
-            <p class="message" id="comm-message"></p>
-            <div class="zone-graphique"><canvas id="comm-graphique"></canvas></div>
-        </section>
+            <section class="carte">
+                <h2>Top des systèmes d'exploitation au travail</h2>
+                <div class="filtres">
+                    <select id="os-metier" aria-label="Métier"></select>
+                    <select id="os-top" aria-label="Taille du top">
+                        <option value="5">Top 5</option>
+                        <option value="6">Top 6</option>
+                        <option value="7">Top 7</option>
+                        <option value="8">Top 8</option>
+                    </select>
+                </div>
+                <p class="message" id="os-message"></p>
+                <div class="zone-graphique"><canvas id="os-graphique"></canvas></div>
+            </section>
+
+            <section class="carte">
+                <h2>Top des outils de communication au travail</h2>
+                <div class="filtres">
+                    <select id="comm-metier" aria-label="Métier"></select>
+                    <select id="comm-top" aria-label="Taille du top">
+                        <option value="5">Top 5</option>
+                        <option value="6">Top 6</option>
+                        <option value="7">Top 7</option>
+                        <option value="8">Top 8</option>
+                    </select>
+                </div>
+                <p class="message" id="comm-message"></p>
+                <div class="zone-graphique"><canvas id="comm-graphique"></canvas></div>
+            </section>
+
+        </div>
     </main>
 </body>
 </html>
