@@ -24,6 +24,13 @@ header {
 h1 { margin: 0; font-size: 1.3rem; }
 h2 { margin: 0 0 12px; font-size: 1.1rem; }
 
+/* Titre et auteurs dans le header */
+.auteurs {
+    margin: 2px 0 0;
+    color: #616e7c;
+    font-size: 0.9rem;
+}
+
 main {
     max-width: 1000px;
     margin: 0 auto;
