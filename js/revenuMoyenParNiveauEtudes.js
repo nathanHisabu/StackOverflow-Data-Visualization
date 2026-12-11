@@ -4,7 +4,11 @@ import {
     valeursUniques, afficherEffectif, dessinerGraphique, titreAxe
 } from "./commun.js";
 
-// En dessous de ce nombre de réponses, la moyenne n'est pas représentative
+// En dessous de ce nombre de réponses, la moyenne n'est pas représentative.
+// Sans ce seuil, un niveau très peu représenté (par exemple une vingtaine de
+// répondants "Primaire" contre des milliers pour les autres) peut afficher un
+// salaire plus élevé qu'un doctorat, simplement parce que quelques hauts
+// salaires faussent la moyenne d'un si petit groupe.
 const MIN_REPONDANTS = 100;
 
 // Niveaux triés du plus bas au plus haut
@@ -25,6 +29,7 @@ function obtenirNiveau(niveauEtudes) {
     return niveaux.find(n => niveauEtudes.includes(n.motCle));
 }
 
+// Branche le graphique sur la page et renvoie sa fonction de mise à jour
 export function initialiser(reponses) {
     const listePays = document.getElementById("etudes-pays");
     const message = document.getElementById("etudes-message");
@@ -36,6 +41,7 @@ export function initialiser(reponses) {
 
     let continent = "ALL";
 
+    // Calcule le salaire moyen par niveau d'études et dessine le diagramme en barres
     function afficher() {
         const pays = listePays.value;
         const selection = filtrerParContinent(donnees, continent)
@@ -67,8 +73,10 @@ export function initialiser(reponses) {
         });
     }
 
+    // Le filtre pays redessine sans recharger les données
     listePays.addEventListener("change", afficher);
 
+    // Appelée par main.js quand le continent change : met à jour la liste des pays
     return function actualiser(nouveauContinent) {
         continent = nouveauContinent;
         const pays = filtrerParContinent(donnees, continent).map(d => d.country);

@@ -17,12 +17,14 @@ function separerFrameworks(texte) {
         .filter(f => f !== "" && f !== "NA");
 }
 
+// Texte affiché dans la liste d'expérience (0 -> "Moins de 1 an", etc.)
 function libelleExperience(annees) {
     if (annees === 0) return "Moins de 1 an";
     if (annees === 1) return "1 an";
     return annees + " ans";
 }
 
+// Branche le graphique sur la page et renvoie sa fonction de mise à jour
 export function initialiser(reponses) {
     const listePays = document.getElementById("frameworks-pays");
     const listeExperience = document.getElementById("frameworks-experience");
@@ -42,6 +44,7 @@ export function initialiser(reponses) {
             .filter(d => pays === "ALL" || d.country === pays);
     }
 
+    // Calcule le salaire moyen par framework et dessine le diagramme en barres
     function afficher() {
         const pays = listePays.value;
         const experience = listeExperience.value;
@@ -83,6 +86,7 @@ export function initialiser(reponses) {
         remplirListe(listeExperience, triees, "Toutes", libelleExperience);
     }
 
+    // Changer de pays met à jour les années proposées, puis redessine
     listePays.addEventListener("change", () => {
         remplirExperience();
         afficher();
@@ -90,6 +94,7 @@ export function initialiser(reponses) {
 
     listeExperience.addEventListener("change", afficher);
 
+    // Appelée par main.js quand le continent change : met à jour les pays et les années
     return function actualiser(nouveauContinent) {
         continent = nouveauContinent;
         const pays = filtrerParContinent(donnees, continent).map(d => d.country);

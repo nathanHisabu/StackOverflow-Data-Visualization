@@ -5,11 +5,14 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Visualisation StackOverflow</title>
     <link rel="stylesheet" href="css/style.css">
+    <!-- Librairies externes : jQuery et Chart.js -->
     <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.6.4/jquery.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <!-- Point d'entrée de l'application -->
     <script type="module" src="js/main.js"></script>
 </head>
 <body>
+    <!-- En-tête : titre et filtre global sur le continent -->
     <header>
         <h1>Enquête StackOverflow</h1>
         <label>Continent
@@ -22,74 +25,96 @@
     </header>
 
     <main>
+        <!-- Message affiché pendant le chargement des données -->
         <p id="etat">Chargement des données…</p>
 
-        <section class="carte">
-            <h2>Salaire moyen selon l'expérience</h2>
-            <div class="filtres">
-                <select id="exp-pays" aria-label="Pays"></select>
-            </div>
-            <p class="message" id="exp-message"></p>
-            <div class="zone-graphique"><canvas id="exp-graphique"></canvas></div>
+        <!-- Groupe 1 : revenu moyen selon l'expérience et les études -->
+        <section class="groupe">
+            <h2 class="titre-groupe">Revenu moyen en fonction de l'expérience professionnelle</h2>
+
+            <!-- Graphique salaire / années d'expérience (filtre : pays) -->
+            <section class="carte">
+                <h3>Salaire moyen selon l'expérience</h3>
+                <div class="filtres">
+                    <select id="exp-pays" aria-label="Pays"></select>
+                </div>
+                <p class="message" id="exp-message"></p>
+                <div class="zone-graphique"><canvas id="exp-graphique"></canvas></div>
+            </section>
+
+            <!-- Graphique salaire / niveau d'études (filtre : pays) -->
+            <section class="carte">
+                <h3>Salaire moyen selon le niveau d'études</h3>
+                <div class="filtres">
+                    <select id="etudes-pays" aria-label="Pays"></select>
+                </div>
+                <p class="message" id="etudes-message"></p>
+                <div class="zone-graphique"><canvas id="etudes-graphique"></canvas></div>
+            </section>
         </section>
 
-        <section class="carte">
-            <h2>Salaire moyen selon le niveau d'études</h2>
-            <div class="filtres">
-                <select id="etudes-pays" aria-label="Pays"></select>
-            </div>
-            <p class="message" id="etudes-message"></p>
-            <div class="zone-graphique"><canvas id="etudes-graphique"></canvas></div>
+        <!-- Groupe 2 : revenu moyen selon les compétences techniques -->
+        <section class="groupe">
+            <h2 class="titre-groupe">Revenu moyen en fonction des compétences techniques</h2>
+
+            <!-- Graphique salaire / plateformes cloud (filtres : pays, expérience) -->
+            <section class="carte">
+                <h3>Salaire moyen selon les plateformes cloud</h3>
+                <div class="filtres">
+                    <select id="cloud-pays" aria-label="Pays"></select>
+                    <select id="cloud-experience" aria-label="Années d'expérience"></select>
+                </div>
+                <p class="message" id="cloud-message"></p>
+                <div class="zone-graphique grande"><canvas id="cloud-graphique"></canvas></div>
+            </section>
+
+            <!-- Graphique salaire / frameworks web (filtres : pays, expérience) -->
+            <section class="carte">
+                <h3>Salaire moyen selon les frameworks web</h3>
+                <div class="filtres">
+                    <select id="frameworks-pays" aria-label="Pays"></select>
+                    <select id="frameworks-experience" aria-label="Années d'expérience"></select>
+                </div>
+                <p class="message" id="frameworks-message"></p>
+                <div class="zone-graphique grande"><canvas id="frameworks-graphique"></canvas></div>
+            </section>
         </section>
 
-        <section class="carte">
-            <h2>Salaire moyen selon les plateformes cloud</h2>
-            <div class="filtres">
-                <select id="cloud-pays" aria-label="Pays"></select>
-                <select id="cloud-experience" aria-label="Années d'expérience"></select>
-            </div>
-            <p class="message" id="cloud-message"></p>
-            <div class="zone-graphique grande"><canvas id="cloud-graphique"></canvas></div>
-        </section>
+        <!-- Groupe 3 : technologies les plus utilisées -->
+        <section class="groupe">
+            <h2 class="titre-groupe">Les technologies les plus utilisées</h2>
 
-        <section class="carte">
-            <h2>Salaire moyen selon les frameworks web</h2>
-            <div class="filtres">
-                <select id="frameworks-pays" aria-label="Pays"></select>
-                <select id="frameworks-experience" aria-label="Années d'expérience"></select>
-            </div>
-            <p class="message" id="frameworks-message"></p>
-            <div class="zone-graphique grande"><canvas id="frameworks-graphique"></canvas></div>
-        </section>
+            <!-- Top des systèmes d'exploitation (filtres : métier, taille du top) -->
+            <section class="carte">
+                <h3>Top des systèmes d'exploitation au travail</h3>
+                <div class="filtres">
+                    <select id="os-metier" aria-label="Métier"></select>
+                    <select id="os-top" aria-label="Taille du top">
+                        <option value="5">Top 5</option>
+                        <option value="6">Top 6</option>
+                        <option value="7">Top 7</option>
+                        <option value="8">Top 8</option>
+                    </select>
+                </div>
+                <p class="message" id="os-message"></p>
+                <div class="zone-graphique"><canvas id="os-graphique"></canvas></div>
+            </section>
 
-        <section class="carte">
-            <h2>Top des systèmes d'exploitation au travail</h2>
-            <div class="filtres">
-                <select id="os-metier" aria-label="Métier"></select>
-                <select id="os-top" aria-label="Taille du top">
-                    <option value="5">Top 5</option>
-                    <option value="6">Top 6</option>
-                    <option value="7">Top 7</option>
-                    <option value="8">Top 8</option>
-                </select>
-            </div>
-            <p class="message" id="os-message"></p>
-            <div class="zone-graphique"><canvas id="os-graphique"></canvas></div>
-        </section>
-
-        <section class="carte">
-            <h2>Top des outils de communication au travail</h2>
-            <div class="filtres">
-                <select id="comm-metier" aria-label="Métier"></select>
-                <select id="comm-top" aria-label="Taille du top">
-                    <option value="5">Top 5</option>
-                    <option value="6">Top 6</option>
-                    <option value="7">Top 7</option>
-                    <option value="8">Top 8</option>
-                </select>
-            </div>
-            <p class="message" id="comm-message"></p>
-            <div class="zone-graphique"><canvas id="comm-graphique"></canvas></div>
+            <!-- Top des outils de communication (filtres : métier, taille du top) -->
+            <section class="carte">
+                <h3>Top des outils de communication au travail</h3>
+                <div class="filtres">
+                    <select id="comm-metier" aria-label="Métier"></select>
+                    <select id="comm-top" aria-label="Taille du top">
+                        <option value="5">Top 5</option>
+                        <option value="6">Top 6</option>
+                        <option value="7">Top 7</option>
+                        <option value="8">Top 8</option>
+                    </select>
+                </div>
+                <p class="message" id="comm-message"></p>
+                <div class="zone-graphique"><canvas id="comm-graphique"></canvas></div>
+            </section>
         </section>
     </main>
 </body>

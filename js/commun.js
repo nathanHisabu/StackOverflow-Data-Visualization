@@ -72,10 +72,12 @@ const tauxDeChange = {
     "COP Colombian peso": 0.000266104,
 };
 
+// Convertit un montant dans sa devise d'origine en euros
 export function convertirDevise(devise, compensation) {
     return compensation * tauxDeChange[devise];
 }
 
+// Transforme l'expérience (texte dans le jeu de données) en nombre d'années
 export function convertirExperience(experience) {
     if (experience === "Less than 1 year") return 0;
     if (experience === "More than 50 years") return 50;
@@ -137,6 +139,7 @@ export function moyenneParGroupe(elements, obtenirCles) {
     }));
 }
 
+// Filtre selon le continent choisi ("ALL" garde tout)
 export function filtrerParContinent(elements, continent) {
     return elements.filter(element => continent === "ALL" || element.continent === continent);
 }
@@ -156,10 +159,12 @@ export function remplirListe(select, valeurs, texteTous, formater = valeur => va
     select.value = existe ? choixActuel : "ALL";
 }
 
+// Liste triée des valeurs sans doublon (pour alimenter les listes déroulantes)
 export function valeursUniques(valeurs) {
     return [...new Set(valeurs)].sort();
 }
 
+// Affiche le nombre de réponses prises en compte dans le graphique
 export function afficherEffectif(element, nombre) {
     element.textContent = nombre + " répondant(s) pour cette sélection";
 }
@@ -171,6 +176,7 @@ export function dessinerGraphique(canvas, configuration) {
     return new Chart(canvas, configuration);
 }
 
+// Options d'un axe avec son titre
 export function titreAxe(texte) {
     return { title: { display: true, text: texte } };
 }

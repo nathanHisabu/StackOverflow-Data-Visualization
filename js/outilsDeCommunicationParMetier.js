@@ -1,11 +1,18 @@
 // Top des outils de communication utilisés au travail, selon le métier
 import {
     filtrerParContinent, remplirListe, valeursUniques,
-    afficherEffectif, dessinerGraphique, titreAxe
+    afficherEffectif, dessinerGraphique
 } from "./commun.js";
 
 // true : uniquement les développeurs professionnels (MainBranch)
 const SEULEMENT_PROFESSIONNELS = true;
+
+// Une couleur par part du camembert (la palette se répète si besoin)
+const COULEURS = [
+    "#4C78A8", "#F58518", "#E45756", "#72B7B2", "#54A24B",
+    "#EECA3B", "#B279A2", "#FF9DA6", "#9D755D", "#BAB0AC",
+    "#1F77B4", "#2CA02C", "#D62728", "#9467BD", "#17BECF"
+];
 
 // "Slack;Zoom" -> ["Slack", "Zoom"]
 // "NA" ou vide -> [] (aucun outil renseigné)
@@ -33,6 +40,7 @@ function compterOutils(elements) {
     }));
 }
 
+// Branche le graphique sur la page et renvoie sa fonction de mise à jour
 export function initialiser(reponses) {
     const listeMetier = document.getElementById("comm-metier");
     const listeTop = document.getElementById("comm-top");
@@ -54,6 +62,7 @@ export function initialiser(reponses) {
 
     let continent = "ALL";
 
+    // Calcule le top des outils pour la sélection courante et dessine le camembert
     function afficher() {
         const metier = listeMetier.value;
         const n = parseInt(listeTop.value);
@@ -69,28 +78,32 @@ export function initialiser(reponses) {
             .slice(0, n);
 
         dessinerGraphique(canvas, {
-            type: "bar",
+            type: "pie",
             data: {
                 labels: top.map(t => t.cle),
                 datasets: [{
                     label: "Nombre de répondants utilisant l'outil",
                     data: top.map(t => t.nombre),
-                    backgroundColor: "#4C78A8"
+                    backgroundColor: top.map((t, i) => COULEURS[i % COULEURS.length]),
+                    borderColor: "#ffffff",
+                    borderWidth: 2
                 }]
             },
             options: {
-                indexAxis: "y",
+                // Pas d'axes ni de quadrillage sur un camembert
                 scales: {
-                    x: { beginAtZero: true, ticks: { precision: 0 }, ...titreAxe("Nombre de répondants") },
-                    y: titreAxe("Outil de communication")
+                    x: { display: false },
+                    y: { display: false }
                 }
             }
         });
     }
 
+    // Les filtres propres au graphique redessinent sans recharger les données
     listeMetier.addEventListener("change", afficher);
     listeTop.addEventListener("change", afficher);
 
+    // Appelée par main.js quand le continent change : met à jour la liste des métiers
     return function actualiser(nouveauContinent) {
         continent = nouveauContinent;
         const metiers = filtrerParContinent(donnees, continent).map(d => d.metier);
